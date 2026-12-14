@@ -1,0 +1,497 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Read-only startup connectivity probe path
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 2 && slug.size() <= 80 && slug.matches('^[a-z0-9-]+$');
+    }
+
+    function isValidStatus(status) {
+      return status is string && (status == 'published' || status == 'draft');
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'tapisovarzykul@gmail.com';
+    }
+
+    function isDbAdmin() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isDbEditor() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'editor';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || isDbAdmin();
+    }
+
+    function isEditorOrAdmin() {
+      return isAdmin() || isDbEditor();
+    }
+
+    function isValidStringList(arr, minLen, maxLen, maxItemLen) {
+      return arr is list &&
+        arr.size() >= minLen &&
+        arr.size() <= maxLen &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= maxItemLen));
+    }
+
+    function isValidCoordinates(coords) {
+      return coords is map &&
+        coords.keys().hasAll(['lat', 'lng', 'latLabel', 'lngLabel', 'mapX', 'mapY', 'nearestCity', 'distanceNote']) &&
+        coords.keys().hasOnly(['lat', 'lng', 'latLabel', 'lngLabel', 'mapX', 'mapY', 'nearestCity', 'distanceNote']) &&
+        coords.lat is number && coords.lat >= -90 && coords.lat <= 90 &&
+        coords.lng is number && coords.lng >= -180 && coords.lng <= 180 &&
+        coords.latLabel is string && coords.latLabel.size() >= 1 && coords.latLabel.size() <= 40 &&
+        coords.lngLabel is string && coords.lngLabel.size() >= 1 && coords.lngLabel.size() <= 40 &&
+        coords.mapX is number && coords.mapX >= 0 && coords.mapX <= 1000 &&
+        coords.mapY is number && coords.mapY >= 0 && coords.mapY <= 520 &&
+        coords.nearestCity is string && coords.nearestCity.size() <= 140 &&
+        coords.distanceNote is string && coords.distanceNote.size() <= 200;
+    }
+
+    function isValidTour360Map(tour) {
+      return tour is map &&
+        tour.keys().hasAll(['available', 'panoramaImage', 'previewImage', 'previewImageClassName', 'title', 'statusNote']) &&
+        tour.keys().hasOnly(['available', 'panoramaImage', 'previewImage', 'previewImageClassName', 'title', 'statusNote']) &&
+        tour.available is bool &&
+        tour.panoramaImage is string && tour.panoramaImage.size() <= 500 &&
+        tour.previewImage is string && tour.previewImage.size() >= 1 && tour.previewImage.size() <= 500 &&
+        tour.previewImageClassName is string && tour.previewImageClassName.size() <= 80 &&
+        tour.title is string && tour.title.size() >= 2 && tour.title.size() <= 180 &&
+        tour.statusNote is string && tour.statusNote.size() >= 2 && tour.statusNote.size() <= 600;
+    }
+
+    function isValidGalleryList(gallery) {
+      return gallery is list &&
+        gallery.size() <= 12 &&
+        (gallery.size() == 0 || (
+          gallery[0] is map &&
+          gallery[0].keys().hasAll(['id', 'image', 'caption', 'imageClassName']) &&
+          gallery[0].keys().hasOnly(['id', 'image', 'caption', 'imageClassName']) &&
+          gallery[0].id is string && gallery[0].id.size() >= 1 && gallery[0].id.size() <= 80 &&
+          gallery[0].image is string && gallery[0].image.size() >= 1 && gallery[0].image.size() <= 500 &&
+          gallery[0].caption is string && gallery[0].caption.size() <= 400 &&
+          gallery[0].imageClassName is string && gallery[0].imageClassName.size() <= 80
+        ));
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidHistoricalPlace(data) {
+      return data.keys().hasAll([
+          'slug', 'name', 'region', 'location', 'period', 'dimensionsOrElevation',
+          'shortDescription', 'heroImage', 'background', 'significance', 'facts',
+          'gallery', 'coordinates', 'tour360', 'status', 'featured', 'displayOrder',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'name', 'region', 'location', 'period', 'dimensionsOrElevation',
+          'unescoInfo', 'shortDescription', 'heroImage', 'heroImageClassName',
+          'background', 'significance', 'facts', 'gallery', 'coordinates', 'tour360',
+          'status', 'featured', 'displayOrder', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSlug(data.slug) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+        data.region is string && data.region.size() >= 2 && data.region.size() <= 100 &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 240 &&
+        data.period is string && data.period.size() >= 2 && data.period.size() <= 160 &&
+        data.dimensionsOrElevation is string && data.dimensionsOrElevation.size() <= 200 &&
+        (!('unescoInfo' in data) || (data.unescoInfo is string && data.unescoInfo.size() <= 240)) &&
+        data.shortDescription is string && data.shortDescription.size() >= 5 && data.shortDescription.size() <= 500 &&
+        data.heroImage is string && data.heroImage.size() >= 1 && data.heroImage.size() <= 500 &&
+        (!('heroImageClassName' in data) || (data.heroImageClassName is string && data.heroImageClassName.size() <= 80)) &&
+        isValidStringList(data.background, 1, 10, 2000) &&
+        isValidStringList(data.significance, 1, 10, 2000) &&
+        isValidStringList(data.facts, 1, 12, 600) &&
+        isValidGalleryList(data.gallery) &&
+        isValidCoordinates(data.coordinates) &&
+        isValidTour360Map(data.tour360) &&
+        isValidStatus(data.status) &&
+        data.featured is bool &&
+        data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 1000 &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHistoricalFigure(data) {
+      return data.keys().hasAll([
+          'slug', 'name', 'titleOrRole', 'era', 'region', 'shortBio',
+          'biography', 'image', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'name', 'titleOrRole', 'era', 'region', 'shortBio',
+          'biography', 'image', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSlug(data.slug) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+        data.titleOrRole is string && data.titleOrRole.size() >= 2 && data.titleOrRole.size() <= 160 &&
+        data.era is string && data.era.size() >= 2 && data.era.size() <= 100 &&
+        data.region is string && data.region.size() <= 100 &&
+        data.shortBio is string && data.shortBio.size() >= 5 && data.shortBio.size() <= 500 &&
+        data.biography is string && data.biography.size() >= 5 && data.biography.size() <= 4000 &&
+        data.image is string && data.image.size() >= 1 && data.image.size() <= 500 &&
+        isValidStatus(data.status) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWriter(data) {
+      return data.keys().hasAll([
+          'slug', 'name', 'role', 'era', 'birthPlace', 'notableWorks',
+          'shortBio', 'biography', 'image', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'name', 'role', 'era', 'birthPlace', 'notableWorks',
+          'shortBio', 'biography', 'image', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSlug(data.slug) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+        data.role is string && data.role.size() >= 2 && data.role.size() <= 160 &&
+        data.era is string && data.era.size() >= 2 && data.era.size() <= 100 &&
+        data.birthPlace is string && data.birthPlace.size() <= 120 &&
+        isValidStringList(data.notableWorks, 0, 10, 200) &&
+        data.shortBio is string && data.shortBio.size() >= 5 && data.shortBio.size() <= 500 &&
+        data.biography is string && data.biography.size() >= 5 && data.biography.size() <= 4000 &&
+        data.image is string && data.image.size() >= 1 && data.image.size() <= 500 &&
+        isValidStatus(data.status) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll([
+          'slug', 'name', 'description', 'iconName', 'image', 'displayOrder',
+          'status', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'name', 'description', 'iconName', 'image', 'displayOrder',
+          'status', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSlug(data.slug) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 400 &&
+        data.iconName is string && data.iconName.size() >= 1 && data.iconName.size() <= 60 &&
+        data.image is string && data.image.size() >= 1 && data.image.size() <= 500 &&
+        data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 100 &&
+        isValidStatus(data.status) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryImage(data) {
+      return data.keys().hasAll([
+          'title', 'caption', 'url', 'placeSlug', 'entityType',
+          'status', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'caption', 'url', 'placeSlug', 'entityType',
+          'status', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+        data.caption is string && data.caption.size() <= 400 &&
+        data.url is string && data.url.size() >= 1 && data.url.size() <= 500 &&
+        data.placeSlug is string && data.placeSlug.size() <= 80 &&
+        data.entityType is string && (data.entityType in ['place', 'figure', 'writer', 'general']) &&
+        isValidStatus(data.status) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVirtualTour(data) {
+      return data.keys().hasAll([
+          'placeSlug', 'title', 'available', 'panoramaImage', 'previewImage',
+          'statusNote', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'placeSlug', 'title', 'available', 'panoramaImage', 'previewImage',
+          'statusNote', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSlug(data.placeSlug) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 180 &&
+        data.available is bool &&
+        data.panoramaImage is string && data.panoramaImage.size() <= 500 &&
+        data.previewImage is string && data.previewImage.size() >= 1 && data.previewImage.size() <= 500 &&
+        data.statusNote is string && data.statusNote.size() >= 2 && data.statusNote.size() <= 600 &&
+        isValidStatus(data.status) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.photoURL is string && data.photoURL.size() <= 500 &&
+        data.role is string && (data.role == 'user' || data.role == 'editor' || data.role == 'admin') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. historical_places
+    // -------------------------------------------------------------------------
+    match /historical_places/{placeId} {
+      allow get: if isValidId(placeId) && (existing().status == 'published' || isEditorOrAdmin());
+      allow list: if resource.data.status == 'published' || isEditorOrAdmin();
+      allow create: if isSignedIn() && isVerifiedUser() && isValidId(placeId) &&
+        isValidHistoricalPlace(incoming()) &&
+        incoming().slug == placeId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isEditorOrAdmin();
+      allow update: if isSignedIn() && isVerifiedUser() && isValidId(placeId) &&
+        isValidHistoricalPlace(incoming()) &&
+        incoming().slug == existing().slug &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isEditorOrAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'region', 'location', 'period', 'dimensionsOrElevation',
+          'unescoInfo', 'shortDescription', 'heroImage', 'heroImageClassName',
+          'background', 'significance', 'facts', 'gallery', 'coordinates',
+          'tour360', 'status', 'featured', 'displayOrder', 'updatedAt'
+        ]);
+      allow delete: if isValidId(placeId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. historical_figures
+    // -------------------------------------------------------------------------
+    match /historical_figures/{figureId} {
+      allow get: if isValidId(figureId) && (existing().status == 'published' || isEditorOrAdmin());
+      allow list: if resource.data.status == 'published' || isEditorOrAdmin();
+      allow create: if isSignedIn() && isVerifiedUser() && isValidId(figureId) &&
+        isValidHistoricalFigure(incoming()) &&
+        incoming().slug == figureId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isEditorOrAdmin();
+      allow update: if isSignedIn() && isVerifiedUser() && isValidId(figureId) &&
+        isValidHistoricalFigure(incoming()) &&
+        incoming().slug == existing().slug &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isEditorOrAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'titleOrRole', 'era', 'region', 'shortBio',
+          'biography', 'image', 'status', 'updatedAt'
+        ]);
+      allow delete: if isValidId(figureId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. writers
+    // -------------------------------------------------------------------------
+    match /writers/{writerId} {
+      allow get: if isValidId(writerId) && (existing().status == 'published' || isEditorOrAdmin());
+      allow list: if resource.data.status == 'published' || isEditorOrAdmin();
+      allow create: if isSignedIn() && isVerifiedUser() && isValidId(writerId) &&
+        isValidWriter(incoming()) &&
+        incoming().slug == writerId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isEditorOrAdmin();
+      allow update: if isSignedIn() && isVerifiedUser() && isValidId(writerId) &&
+        isValidWriter(incoming()) &&
+        incoming().slug == existing().slug &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isEditorOrAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'role', 'era', 'birthPlace', 'notableWorks',
+          'shortBio', 'biography', 'image', 'status', 'updatedAt'
+        ]);
+      allow delete: if isValidId(writerId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. categories
+    // -------------------------------------------------------------------------
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (existing().status == 'published' || isEditorOrAdmin());
+      allow list: if resource.data.status == 'published' || isEditorOrAdmin();
+      allow create: if isSignedIn() && isVerifiedUser() && isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        incoming().slug == categoryId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isEditorOrAdmin();
+      allow update: if isSignedIn() && isVerifiedUser() && isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        incoming().slug == existing().slug &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isEditorOrAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'description', 'iconName', 'image', 'displayOrder', 'status', 'updatedAt'
+        ]);
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. images
+    // -------------------------------------------------------------------------
+    match /images/{imageId} {
+      allow get: if isValidId(imageId) && (existing().status == 'published' || isEditorOrAdmin());
+      allow list: if resource.data.status == 'published' || isEditorOrAdmin();
+      allow create: if isSignedIn() && isVerifiedUser() && isValidId(imageId) &&
+        isValidGalleryImage(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().placeSlug == '' ||
+          exists(/databases/$(database)/documents/historical_places/$(incoming().placeSlug)) ||
+          existsAfter(/databases/$(database)/documents/historical_places/$(incoming().placeSlug))) &&
+        isEditorOrAdmin();
+      allow update: if isSignedIn() && isVerifiedUser() && isValidId(imageId) &&
+        isValidGalleryImage(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isEditorOrAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'caption', 'url', 'placeSlug', 'entityType', 'status', 'updatedAt'
+        ]);
+      allow delete: if isValidId(imageId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. virtual_tours
+    // -------------------------------------------------------------------------
+    match /virtual_tours/{tourId} {
+      allow get: if isValidId(tourId) && (existing().status == 'published' || isEditorOrAdmin());
+      allow list: if resource.data.status == 'published' || isEditorOrAdmin();
+      allow create: if isSignedIn() && isVerifiedUser() && isValidId(tourId) &&
+        isValidVirtualTour(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (exists(/databases/$(database)/documents/historical_places/$(incoming().placeSlug)) ||
+          existsAfter(/databases/$(database)/documents/historical_places/$(incoming().placeSlug))) &&
+        isEditorOrAdmin();
+      allow update: if isSignedIn() && isVerifiedUser() && isValidId(tourId) &&
+        isValidVirtualTour(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isEditorOrAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'placeSlug', 'title', 'available', 'panoramaImage', 'previewImage',
+          'statusNote', 'status', 'updatedAt'
+        ]);
+      allow delete: if isValidId(tourId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. historical_eras
+    // -------------------------------------------------------------------------
+    match /historical_eras/{eraId} {
+      allow get, list: if true;
+      allow create, update: if isSignedIn() && isVerifiedUser() && isValidId(eraId) && isEditorOrAdmin();
+      allow delete: if isValidId(eraId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. galleries
+    // -------------------------------------------------------------------------
+    match /galleries/{galleryId} {
+      allow get, list: if true;
+      allow create, update: if isSignedIn() && isVerifiedUser() && isValidId(galleryId) && isEditorOrAdmin();
+      allow delete: if isValidId(galleryId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. activity_logs
+    // -------------------------------------------------------------------------
+    match /activity_logs/{logId} {
+      allow get, list: if isSignedIn() && isVerifiedUser() && isValidId(logId) && isEditorOrAdmin();
+      allow create: if isSignedIn() && isVerifiedUser() && isValidId(logId) && isEditorOrAdmin();
+      allow update, delete: if isValidId(logId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. users (PII isolated to owner or admin; strict anti-privilege-escalation)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isVerifiedUser() && isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        ((isOwner(userId) && incoming().role == 'user') || isAdmin());
+      allow update: if isSignedIn() && isVerifiedUser() && isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'role', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+  }
+}

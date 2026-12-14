@@ -1,0 +1,6 @@
+{
+  "name": "Кыргызстан — Тарыхый мурас",
+  "description": "Кыргызстандын тарыхый мурасы, атактуу инсандары, жазуучулары жана 360° виртуалдык саякат порталы.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,305 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    margin: 0;
+    padding: 0;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    overflow-x: clip;
+    background-color: #F6F1E7;
+    color: #241B19;
+    transition: background-color 220ms ease, color 220ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html.dark body {
+    background-color: #151416;
+    color: #E8DDC8;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+}
+
+/* Fluid responsive typography utilities preserving editorial museum hierarchy */
+.heading-hero {
+  font-size: clamp(2.1rem, 4vw + 1.05rem, 4.1rem);
+}
+
+.heading-detail-hero {
+  font-size: clamp(1.85rem, 3.2vw + 1.05rem, 3.35rem);
+}
+
+.heading-page {
+  font-size: clamp(1.7rem, 2.5vw + 1rem, 2.75rem);
+}
+
+.heading-section {
+  font-size: clamp(1.3rem, 1.4vw + 0.85rem, 1.75rem);
+}
+
+.text-lead {
+  font-size: clamp(0.875rem, 0.35vw + 0.8rem, 1.0625rem);
+}
+
+.overflow-wrap-anywhere {
+  overflow-wrap: anywhere;
+}
+
+/* Ethno Royal Heritage ambient lighting */
+.kyrgyz-pattern-bg {
+  background-image:
+    radial-gradient(circle at 16% 10%, rgba(100, 29, 41, 0.22), transparent 38%),
+    radial-gradient(circle at 86% 12%, rgba(197, 161, 91, 0.11), transparent 42%);
+}
+
+/* Modern Glassmorphism Surfaces & Buttons */
+.royal-glass {
+  background: rgba(255, 253, 249, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(141, 107, 43, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 18px 42px -18px rgba(36, 27, 25, 0.16);
+}
+
+html.dark .royal-glass {
+  background: linear-gradient(155deg, rgba(33, 27, 29, 0.76), rgba(21, 20, 22, 0.72));
+  border: 1px solid rgba(197, 161, 91, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 197, 140, 0.12),
+    0 22px 46px -18px rgba(0, 0, 0, 0.65);
+}
+
+.royal-glass-btn {
+  background: rgba(100, 29, 41, 0.1);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(100, 29, 41, 0.28);
+  color: #641D29;
+  transition: all 220ms ease;
+}
+
+.royal-glass-btn:hover {
+  background: rgba(100, 29, 41, 0.18);
+  border-color: rgba(141, 107, 43, 0.55);
+}
+
+html.dark .royal-glass-btn {
+  background: linear-gradient(135deg, rgba(100, 29, 41, 0.44), rgba(33, 27, 29, 0.62));
+  border: 1px solid rgba(197, 161, 91, 0.34);
+  color: #E8DDC8;
+  box-shadow: inset 0 1px 0 rgba(224, 197, 140, 0.14);
+}
+
+html.dark .royal-glass-btn:hover {
+  background: linear-gradient(135deg, rgba(100, 29, 41, 0.65), rgba(61, 20, 27, 0.75));
+  border-color: rgba(224, 197, 140, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 197, 140, 0.22),
+    0 10px 26px -8px rgba(100, 29, 41, 0.55);
+}
+
+.royal-glass-btn-gold {
+  background: linear-gradient(135deg, rgba(197, 161, 91, 0.24), rgba(100, 29, 41, 0.85));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(224, 197, 140, 0.58);
+  color: #F6F1E7;
+  box-shadow:
+    inset 0 1px 0 rgba(224, 197, 140, 0.32),
+    0 14px 32px -10px rgba(61, 20, 27, 0.45);
+  transition: all 240ms ease;
+}
+
+.royal-glass-btn-gold:hover {
+  background: linear-gradient(135deg, rgba(224, 197, 140, 0.32), rgba(100, 29, 41, 0.92));
+  border-color: #E0C58C;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 224, 0.4),
+    0 18px 38px -10px rgba(197, 161, 91, 0.32);
+}
+
+html.dark .royal-glass-btn-gold {
+  background: linear-gradient(135deg, rgba(197, 161, 91, 0.22), rgba(61, 20, 27, 0.72));
+  border: 1px solid rgba(224, 197, 140, 0.56);
+  color: #E8DDC8;
+  box-shadow:
+    inset 0 1px 0 rgba(224, 197, 140, 0.28),
+    0 16px 36px -12px rgba(0, 0, 0, 0.7);
+}
+
+html.dark .royal-glass-btn-gold:hover {
+  background: linear-gradient(135deg, rgba(224, 197, 140, 0.32), rgba(100, 29, 41, 0.84));
+  border-color: #E0C58C;
+  color: #FFF9EE;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 224, 0.4),
+    0 18px 40px -10px rgba(197, 161, 91, 0.3);
+}
+
+/* Custom subtle scrollbars for AI chat & modals */
+.chat-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+.chat-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.chat-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.chat-scroll::-webkit-scrollbar-thumb {
+  background: rgba(197, 161, 91, 0.3);
+  border-radius: 9999px;
+}
+
+/* Museum-style Leaflet overrides */
+.kg-leaflet-container {
+  font-family: var(--font-sans);
+  background-color: #211B1D;
+}
+
+.kg-leaflet-container .leaflet-tile-pane {
+  filter: saturate(0.72) brightness(1.02) contrast(0.96);
+}
+
+.kg-leaflet-container .leaflet-popup-content-wrapper {
+  border-radius: 14px;
+  padding: 0;
+  overflow: hidden;
+  background: #211B1D;
+  color: #E8DDC8;
+  box-shadow: 0 22px 42px -10px rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(197, 161, 91, 0.32);
+}
+
+.kg-leaflet-container .leaflet-popup-tip {
+  background: #211B1D;
+}
+
+.kg-leaflet-container .leaflet-popup-content {
+  margin: 0;
+  width: min(268px, calc(100vw - 4.25rem)) !important;
+}
+
+.kg-leaflet-container .leaflet-popup-close-button {
+  top: 8px !important;
+  right: 8px !important;
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 9999px;
+  background: rgba(21, 20, 22, 0.78) !important;
+  color: #E8DDC8 !important;
+  border: 1px solid rgba(197, 161, 91, 0.3) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px !important;
+  line-height: 1 !important;
+}
+
+.kg-leaflet-container .leaflet-control-attribution {
+  font-size: 10px;
+  background: rgba(21, 20, 22, 0.78) !important;
+  color: #A99F94 !important;
+}
+
+.kg-leaflet-container .leaflet-control-attribution a {
+  color: #E0C58C !important;
+}
+
+.kg-region-tooltip {
+  background: rgba(21, 20, 22, 0.94);
+  color: #E8DDC8;
+  border: 1px solid rgba(197, 161, 91, 0.42);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.kg-region-tooltip::before {
+  display: none;
+}
+
+.kg-leaflet-container .leaflet-bar {
+  border: 1px solid rgba(197, 161, 91, 0.35) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45) !important;
+}
+
+.kg-leaflet-container .leaflet-bar a {
+  background-color: rgba(21, 20, 22, 0.92) !important;
+  color: #E0C58C !important;
+  border-bottom: 1px solid rgba(197, 161, 91, 0.22) !important;
+  width: 32px !important;
+  height: 32px !important;
+  line-height: 32px !important;
+}
+
+.kg-leaflet-container .leaflet-bar a:hover {
+  background-color: #3D141B !important;
+  color: #FFF9EE !important;
+}
+
+.kg-leaflet-div-icon {
+  background: transparent;
+  border: none;
+}
+
+/* Pannellum 360° Royal Heritage overrides */
+.kg-pannellum-host .pnlm-container {
+  background: #151416;
+  font-family: var(--font-sans);
+}
+
+.kg-pannellum-host .pnlm-load-box {
+  display: none !important;
+}
+
+.kg-pannellum-host .pnlm-compass {
+  background-color: rgba(21, 20, 22, 0.78);
+  border: 1px solid rgba(197, 161, 91, 0.45);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  top: 12px;
+  right: 12px;
+  bottom: auto;
+}
+
+/* Respect accessibility motion preferences across all views */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

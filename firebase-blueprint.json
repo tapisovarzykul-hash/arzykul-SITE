@@ -1,0 +1,580 @@
+{
+  "entities": {
+    "HistoricalPlace": {
+      "title": "HistoricalPlace",
+      "description": "Kyrgyzstan historical monument or heritage site record.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "URL-safe unique identifier and document ID.",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Historical place name in Kyrgyz.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "region": {
+          "type": "string",
+          "description": "Administrative region (oblast) in Kyrgyz.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "location": {
+          "type": "string",
+          "description": "Detailed geographic address or location description.",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period": {
+          "type": "string",
+          "description": "Historical era or construction period.",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "dimensionsOrElevation": {
+          "type": "string",
+          "description": "Dimensions, elevation, or structural summary.",
+          "maxLength": 200
+        },
+        "unescoInfo": {
+          "type": "string",
+          "description": "Optional UNESCO heritage designation note.",
+          "maxLength": 240
+        },
+        "shortDescription": {
+          "type": "string",
+          "description": "Concise catalog card summary in Kyrgyz.",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "heroImage": {
+          "type": "string",
+          "description": "Hero photograph path or HTTPS URL.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "heroImageClassName": {
+          "type": "string",
+          "description": "Optional CSS object-position classes.",
+          "maxLength": 80
+        },
+        "background": {
+          "type": "array",
+          "description": "Historical background paragraphs (1 to 10 items)."
+        },
+        "significance": {
+          "type": "array",
+          "description": "Cultural and historical significance paragraphs (1 to 10 items)."
+        },
+        "facts": {
+          "type": "array",
+          "description": "Interesting historical facts (1 to 12 items)."
+        },
+        "gallery": {
+          "type": "array",
+          "description": "Photo gallery entries (0 to 12 items)."
+        },
+        "coordinates": {
+          "type": "object",
+          "description": "Map coordinates, SVG pin coordinates, and nearest city."
+        },
+        "tour360": {
+          "type": "object",
+          "description": "360-degree virtual tour preview and panorama availability."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft"],
+          "description": "Publication visibility status."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the site is featured in homepage Popular Places."
+        },
+        "displayOrder": {
+          "type": "number",
+          "description": "Sorting order for catalog display."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the admin who created this record.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "region",
+        "location",
+        "period",
+        "dimensionsOrElevation",
+        "shortDescription",
+        "heroImage",
+        "background",
+        "significance",
+        "facts",
+        "gallery",
+        "coordinates",
+        "tour360",
+        "status",
+        "featured",
+        "displayOrder",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HistoricalFigure": {
+      "title": "HistoricalFigure",
+      "description": "Kyrgyz historical hero or statesperson profile.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "titleOrRole": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "era": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "region": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "shortBio": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "biography": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 4000
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "titleOrRole",
+        "era",
+        "region",
+        "shortBio",
+        "biography",
+        "image",
+        "status",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Writer": {
+      "title": "Writer",
+      "description": "Kyrgyz writer, poet, or literary figure.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "role": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "era": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "birthPlace": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "notableWorks": {
+          "type": "array",
+          "description": "List of key works (max 10)."
+        },
+        "shortBio": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "biography": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 4000
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "role",
+        "era",
+        "birthPlace",
+        "notableWorks",
+        "shortBio",
+        "biography",
+        "image",
+        "status",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Heritage portal category definition.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 400
+        },
+        "iconName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "displayOrder": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "description",
+        "iconName",
+        "image",
+        "displayOrder",
+        "status",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GalleryImage": {
+      "title": "GalleryImage",
+      "description": "Historical photograph metadata linked to places or archive.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "placeSlug": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "entityType": {
+          "type": "string",
+          "enum": ["place", "figure", "writer", "general"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "caption",
+        "url",
+        "placeSlug",
+        "entityType",
+        "status",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VirtualTour": {
+      "title": "VirtualTour",
+      "description": "360-degree virtual tour configuration for historical places.",
+      "type": "object",
+      "properties": {
+        "placeSlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "panoramaImage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "previewImage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "statusNote": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "placeSlug",
+        "title",
+        "available",
+        "panoramaImage",
+        "previewImage",
+        "statusNote",
+        "status",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account profile and RBAC role.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "editor", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/historical_places/{placeId}": {
+      "schema": {
+        "$ref": "#/entities/HistoricalPlace"
+      },
+      "description": "Published and draft historical sites of Kyrgyzstan."
+    },
+    "/historical_figures/{figureId}": {
+      "schema": {
+        "$ref": "#/entities/HistoricalFigure"
+      },
+      "description": "Historical heroes and statespersons."
+    },
+    "/writers/{writerId}": {
+      "schema": {
+        "$ref": "#/entities/Writer"
+      },
+      "description": "Renowned Kyrgyz writers and poets."
+    },
+    "/categories/{categoryId}": {
+      "schema": {
+        "$ref": "#/entities/Category"
+      },
+      "description": "Portal heritage categories."
+    },
+    "/images/{imageId}": {
+      "schema": {
+        "$ref": "#/entities/GalleryImage"
+      },
+      "description": "Curated historical photograph records."
+    },
+    "/virtual_tours/{tourId}": {
+      "schema": {
+        "$ref": "#/entities/VirtualTour"
+      },
+      "description": "360-degree virtual tour records linked to historical places."
+    },
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User profiles with PII isolated to owner or admin."
+    }
+  }
+}
